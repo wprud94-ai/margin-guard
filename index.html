@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>위탁판매 적자 방어 계산기 — 적자·광고비 새는 거 막아 주는 위탁 셀러 경보 봇</title>
+<meta name="description" content="엑셀에 정리한 상품 목록을 그대로 붙여 넣으면 적자·주의·안전을 자동 분류하고, 쿠팡 윙·스마트스토어·11번가 중 어디가 남는지 비교해 주는 무료 위탁판매 마진 계산기. 광고 손절선과 적자 방어 최저가까지 한 번에.">
+<meta name="theme-color" content="#12211C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2312211C'/%3E%3Cpath d='M12 5l5.5 2v4.1c0 3.4-2.4 5.5-5.5 6.2-3.1-.7-5.5-2.8-5.5-6.2V7L12 5z' fill='none' stroke='%23A6F3C9' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --safe: #137A48;
+    --safe-bg: #E7F5EE;
+    --warn: #A35A00;
+    --warn-bg: #FDF1DF;
+    --bad: #C42B2B;
+    --bad-bg: #FDECEC;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --safe: #5AD192;
+      --safe-bg: rgb(90 209 146 / .16);
+      --warn: #F2B24C;
+      --warn-bg: rgb(242 178 76 / .16);
+      --bad: #FF7B7B;
+      --bad-bg: rgb(255 123 123 / .16);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 16px; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100vh;
+    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    display: grid;
+    gap: 14px;
+  }
+  @media (min-width: 840px) {
+    body { padding: 28px 24px 48px; }
+    .wrap {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      align-items: start;
+      gap: 18px;
+    }
+    .hero-span { grid-column: 1 / -1; }
+  }
+  .col-left, .col-right { display: grid; gap: 14px; min-width: 0; }
+
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+    min-width: 0;
+  }
+
+  /* ---------- Landing header ---------- */
+  .landing {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 22px 20px 20px;
+    display: grid;
+    gap: 14px;
+  }
+  @media (min-width: 840px) {
+    .landing { padding: 34px 36px 32px; gap: 16px; }
+  }
+  .landing-brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #12211C;
+    color: #A6F3C9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  .brand-icon svg { width: 22px; height: 22px; }
+  .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-tag { font-size: 12.5px; color: var(--quiet); margin-top: 1px; }
+  h1.landing-title {
+    margin: 2px 0 0;
+    font-size: 25px;
+    line-height: 1.3;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  @media (min-width: 840px) { h1.landing-title { font-size: 34px; line-height: 1.25; } }
+  .landing-desc {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--quiet);
+    max-width: 660px;
+  }
+  .landing-desc b { color: var(--text); font-weight: 700; }
+  .landing-cta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .landing-cta .btn { flex: 1 1 180px; }
+  @media (min-width: 840px) { .landing-cta .btn { flex: 0 0 auto; padding: 0 24px; } }
+  .landing-points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .landing-points li {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 6px 11px;
+    border-radius: 999px;
+  }
+
+  /* ---------- Tool heading ---------- */
+  .tool-head { padding: 6px 2px 0; }
+  .tool-head h2 { font-size: 17px; }
+  .tool-head p { margin: 3px 0 0; font-size: 13px; color: var(--quiet); }
+
+  /* ---------- Pricing ---------- */
+  .price-grid { display: grid; gap: 10px; }
+  @media (min-width: 840px) { .price-grid { grid-template-columns: 1fr 1fr; } }
+  .price-card {
+    background: var(--fill);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .price-card.pro { background: #12211C; color: #FFFFFF; }
+  .price-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .price-name { font-size: 14px; font-weight: 700; }
+  .price-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgb(242 178 76 / .26);
+    color: #FFD996;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .price-num { font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+  .price-num span { font-size: 13px; font-weight: 600; color: var(--quiet); margin-left: 3px; letter-spacing: 0; }
+  .price-card.pro .price-num span { color: rgb(255 255 255 / .72); }
+  .price-sub { font-size: 12.5px; color: var(--quiet); }
+  .price-card.pro .price-sub { color: rgb(255 255 255 / .74); }
+  .price-card ul {
+    margin: 2px 0 4px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .price-card li { padding-left: 17px; position: relative; }
+  .price-card li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: .42em;
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    opacity: .7;
+  }
+  .price-card.pro li { color: rgb(255 255 255 / .84); }
+  .price-card .btn.full { margin-top: auto; }
+  .price-card.pro .btn.primary { background: #FFFFFF; color: #111214; }
+  .price-note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+
+  /* ---------- Calculator hero ---------- */
+  .hero {
+    background: #12211C linear-gradient(135deg, #12211C 0%, #0E2A22 58%, #173A2C 100%);
+    color: #FFFFFF;
+    overflow: hidden;
+  }
+  .hero-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-name {
+    font-size: 14px;
+    color: rgb(255 255 255 / .78);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+  .hero .state-pill.safe { background: rgb(90 209 146 / .24); color: #A6F3C9; }
+  .hero .state-pill.warn { background: rgb(242 178 76 / .26); color: #FFD996; }
+  .hero .state-pill.bad  { background: rgb(255 123 123 / .28); color: #FFC0C0; }
+
+  .big-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 10px 0 14px;
+  }
+  .big-num {
+    font-size: 38px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .big-unit {
+    font-size: 20px;
+    font-weight: 600;
+    color: rgb(255 255 255 / .76);
+    margin-left: 2px;
+  }
+  .big-margin {
+    font-size: 18px;
+    font-weight: 700;
+    color: rgb(255 255 255 / .9);
+  }
+  .guard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .guard-cell {
+    background: rgb(255 255 255 / .12);
+    border-radius: 12px;
+    padding: 10px 11px;
+    min-width: 0;
+  }
+  .guard-label {
+    font-size: 11.5px;
+    color: rgb(255 255 255 / .72);
+    margin-bottom: 4px;
+  }
+  .guard-val { font-size: 14.5px; font-weight: 700; color: #FFFFFF; }
+  .hero-note {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: rgb(255 255 255 / .76);
+    line-height: 1.45;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .count-text { font-size: 13px; color: var(--quiet); }
+
+  /* Preset strip */
+  .chip-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    appearance: none;
+    border: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .chip.active { background: var(--key); color: var(--on-key); }
+  .chip:active, .seg button:active, .btn:active, .item-row:active, .icon-btn:active { transform: scale(.97); }
+
+  /* 3-market comparison */
+  .mkt-list { display: grid; gap: 8px; }
+  .mkt-row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) 86px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .mkt-name { font-weight: 600; color: var(--text); }
+  .mkt-bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+  .mkt-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--safe);
+    transition: width 200ms ease-out;
+  }
+  .mkt-bar-fill.warn { background: var(--warn); }
+  .mkt-bar-fill.bad { background: var(--bad); }
+  .mkt-val { text-align: right; font-weight: 700; }
+  .mkt-val.safe { color: var(--safe); }
+  .mkt-val.warn { color: var(--warn); }
+  .mkt-val.bad { color: var(--bad); }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12.5px; color: var(--quiet); font-weight: 500; }
+  .req { color: var(--bad); }
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  select,
+  textarea {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+  }
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  select {
+    min-height: 46px;
+    padding: 0 13px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  select {
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7078' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    background-size: 14px;
+    cursor: pointer;
+  }
+  select:invalid, select option[value=""] { color: var(--quiet); }
+  textarea {
+    min-height: 108px;
+    padding: 12px 13px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+  input::placeholder, textarea::placeholder { color: var(--faint); font-weight: 500; }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--fill);
+    padding: 4px;
+    border-radius: 12px;
+    min-height: 46px;
+  }
+  .seg button {
+    appearance: none;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button.active { background: var(--key); color: var(--on-key); }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .btn {
+    appearance: none;
+    border: 0;
+    border-radius: 12px;
+    min-height: 46px;
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.primary { background: var(--key); color: var(--on-key); }
+  .btn.soft { background: var(--fill); color: var(--text); }
+  .btn.full { width: 100%; margin-top: 10px; }
+
+  .ad-bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+    margin: 12px 0 8px;
+  }
+  .ad-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--safe);
+    width: 0%;
+    transition: width 200ms ease-out;
+  }
+  .ad-bar-fill.warn { background: var(--warn); }
+  .ad-bar-fill.bad { background: var(--bad); }
+  .ad-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--quiet); }
+  .ad-summary { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+
+  .summary-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stat-pill {
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .stat-pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .stat-pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .stat-pill.safe { background: var(--safe-bg); color: var(--safe); }
+
+  .bulk-hint {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  .item-list { display: grid; gap: 6px; }
+  .item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--fill);
+    cursor: pointer;
+    min-height: 58px;
+  }
+  .item-row.selected { box-shadow: 0 0 0 2px var(--key); }
+  .item-main { min-width: 0; flex: 1; }
+  .item-name-line { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; flex: 0 0 auto; }
+  .dot.safe { background: var(--safe); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad  { background: var(--bad); }
+  .item-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-meta { margin-top: 3px; font-size: 12.5px; color: var(--quiet); }
+  .item-right { text-align: right; flex: 0 0 auto; }
+  .item-profit { font-size: 14.5px; font-weight: 700; }
+  .item-profit.safe { color: var(--safe); }
+  .item-profit.warn { color: var(--warn); }
+  .item-profit.bad  { color: var(--bad); }
+  .item-pct { font-size: 12px; color: var(--quiet); }
+  .icon-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .empty { font-size: 13.5px; color: var(--quiet); text-align: center; padding: 18px 8px; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+    z-index: 20;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .glyph { width: 18px; height: 18px; flex: 0 0 auto; }
+  .privacy-note {
+    margin: 10px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--quiet);
+  }
+
+  /* ---------- Waitlist ---------- */
+  .waitlist { display: grid; gap: 16px; }
+  @media (min-width: 840px) {
+    .waitlist { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); gap: 28px; align-items: start; padding: 24px; }
+  }
+  .waitlist h2 { font-size: 20px; letter-spacing: -0.02em; line-height: 1.3; }
+  .waitlist-copy p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.62; color: var(--quiet); }
+  .waitlist-copy p b { color: var(--text); }
+  .waitlist-perks {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .waitlist-perks li { display: flex; gap: 7px; align-items: flex-start; line-height: 1.45; }
+  .waitlist-perks li::before { content: "✓"; color: var(--safe); font-weight: 800; flex: 0 0 auto; }
+  .waitlist-form { display: grid; gap: 10px; }
+  .wl-note { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--quiet); }
+  .wl-msg { display: none; margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; padding: 10px 12px; border-radius: 12px; }
+  .wl-msg.show { display: block; }
+  .wl-msg.ok { background: var(--safe-bg); color: var(--safe); }
+  .wl-msg.err { background: var(--bad-bg); color: var(--bad); }
+  .wl-alt { margin: 0; font-size: 12px; color: var(--quiet); }
+  .wl-alt a { color: inherit; font-weight: 600; }
+
+  /* ---------- Footer ---------- */
+  .foot { padding: 2px 4px 0; display: grid; gap: 5px; }
+  .foot p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .foot b { font-weight: 700; }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="glyph-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></symbol>
+      <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol>
+      <symbol id="glyph-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+      <symbol id="glyph-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+      <symbol id="glyph-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+      <symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="wrap">
+    <header class="hero-span landing">
+      <div class="landing-brand">
+        <span class="brand-icon" aria-hidden="true"><svg><use href="#glyph-shield"></use></svg></span>
+        <div>
+          <div class="brand-name">위탁판매 적자 방어 계산기</div>
+          <div class="brand-tag">적자·광고비 새는 거 막아 주는 위탁 셀러 경보 봇</div>
+        </div>
+      </div>
+      <h1 class="landing-title">팔수록 손해 보는 상품,<br>등록하기 전에 먼저 걸러내세요</h1>
+      <p class="landing-desc">엑셀에 정리해 둔 상품 목록을 그대로 붙여 넣으면 공급가·판매가·수수료·부가세까지 계산해 <b>적자·주의·안전</b>을 자동으로 분류해요. 쿠팡 윙·스마트스토어·11번가 중 어디가 가장 남는지, 어느 가격부터 적자인지, 광고비는 언제 끊어야 하는지까지 한 화면에서 보여 드려요.</p>
+      <div class="landing-cta">
+        <a class="btn primary" href="#tool">무료 계산기 써보기</a>
+        <a class="btn soft" href="#waitlist">Pro 출시 알림 받기</a>
+      </div>
+      <ul class="landing-points" aria-label="무료 계산기 특징">
+        <li>설치·회원가입 없음</li>
+        <li>엑셀·CSV 일괄 붙여넣기</li>
+        <li>3마켓 수수료 비교</li>
+        <li>광고 손절 시뮬레이터</li>
+        <li>입력값은 내 브라우저에만 저장</li>
+      </ul>
+    </header>
+
+    <section class="hero-span card" aria-label="요금 안내">
+      <div class="card-title-row">
+        <h2>요금 안내</h2>
+        <span class="count-text">지금은 무료, Pro는 출시 예정</span>
+      </div>
+      <div class="price-grid">
+        <div class="price-card">
+          <div class="price-name">무료 계산기</div>
+          <div class="price-num">0<span>원</span></div>
+          <div class="price-sub">지금 바로 · 설치·가입 없이</div>
+          <ul>
+            <li>엑셀 / CSV 일괄 붙여넣기 자동 점검</li>
+            <li>적자·주의·안전 자동 분류와 필터</li>
+            <li>쿠팡 윙 · 스마트스토어 · 11번가 마진 비교</li>
+            <li>적자 방어 최저가 · 광고 손절선 계산</li>
+          </ul>
+          <a class="btn soft full" href="#tool">무료로 계산해 보기</a>
+        </div>
+        <div class="price-card pro">
+          <div class="price-head">
+            <div class="price-name">Pro · 자동 연동·알림</div>
+            <span class="price-badge">선착순 50명 평생 월 4,900원</span>
+          </div>
+          <div class="price-num">9,900<span>원 / 월 예정</span></div>
+          <div class="price-sub">출시 예정 · 지금 알림 신청 받는 중</div>
+          <ul>
+            <li>도매처 공급가 인상 시 자동 경보</li>
+            <li>광고비 상한 초과 시 자동 경보</li>
+            <li>상품·마켓을 연동하면 손익을 매일 자동 점검</li>
+          </ul>
+          <a class="btn primary full" href="#waitlist">출시 알림 신청하기</a>
+        </div>
+      </div>
+      <p class="price-note">출시 후 가격은 바뀔 수 있어요. 알림 신청은 무료이고, 선착순 50명에게는 평생 월 4,900원 가격을 드릴 예정이에요.</p>
+    </section>
+
+    <div class="hero-span tool-head" id="tool">
+      <h2>무료 계산기</h2>
+      <p>가입 없이 바로 쓰고, 입력한 값은 이 브라우저에만 저장돼요.</p>
+    </div>
+
+    <div class="col-left">
+      <section class="card hero" aria-live="polite">
+        <div class="hero-head">
+          <div class="hero-name" id="heroName">캠핑 접이식 의자</div>
+          <span class="state-pill safe" id="heroBadge">안전</span>
+        </div>
+        <div class="big-row">
+          <div class="big-num"><span id="heroProfit">+10,564</span><span class="big-unit">원</span></div>
+          <div class="big-margin" id="heroMargin">32.1%</div>
+        </div>
+        <div class="guard-grid">
+          <div class="guard-cell">
+            <div class="guard-label">적자 방어선 (0%)</div>
+            <div class="guard-val" id="guardZero">20,942원</div>
+          </div>
+          <div class="guard-cell">
+            <div class="guard-label" id="guardTargetLabel">목표 15% 최저가</div>
+            <div class="guard-val" id="guardTarget">25,226원</div>
+          </div>
+          <div class="guard-cell">
+            <div class="guard-label">광고 손익분기</div>
+            <div class="guard-val" id="guardRoas">ROAS 312%</div>
+          </div>
+        </div>
+        <p class="hero-note" id="heroNote">실효 수수료 11.66% 반영 · 수수료 3,836원</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title-row">
+          <h2>마켓별 순익 자동 비교</h2>
+          <span class="count-text" id="mktBestLabel">스마트스토어 가장 유리</span>
+        </div>
+        <div class="mkt-list" id="mktCompare"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title-row">
+          <h2>상품 값 입력</h2>
+          <span class="count-text" id="taxSummary">면세 · VAT 별도</span>
+        </div>
+        <div class="chip-strip" role="group" aria-label="마켓 수수료 프리셋">
+          <button type="button" class="chip active" data-preset="coupang_food">쿠팡 10.6%</button>
+          <button type="button" class="chip" data-preset="coupang_tool">쿠팡 10.8%</button>
+          <button type="button" class="chip" data-preset="smartstore">스마트스토어 5.6%</button>
+          <button type="button" class="chip" data-preset="elevenst">11번가 12%</button>
+        </div>
+        <div class="field-grid">
+          <div class="field full">
+            <label for="fName">상품명</label>
+            <input id="fName" type="text" placeholder="예: 캠핑 접이식 의자" value="캠핑 접이식 의자">
+          </div>
+          <div class="field">
+            <label for="fCost">도매 공급가 (원)</label>
+            <input id="fCost" type="number" inputmode="numeric" min="0" step="100" value="18500">
+          </div>
+          <div class="field">
+            <label for="fPrice">판매가 (원)</label>
+            <input id="fPrice" type="number" inputmode="numeric" min="0" step="100" value="32900">
+          </div>
+          <div class="field">
+            <label for="fShip">내가 내는 배송비 (원)</label>
+            <input id="fShip" type="number" inputmode="numeric" min="0" step="100" value="0">
+          </div>
+          <div class="field">
+            <label for="fFee">마켓 수수료 (%)</label>
+            <input id="fFee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="10.6">
+          </div>
+          <div class="field">
+            <label for="fTarget">목표 마진율 (%)</label>
+            <input id="fTarget" type="number" inputmode="decimal" min="0" max="80" step="1" value="15">
+          </div>
+          <div class="field">
+            <label>과세 구분</label>
+            <div class="seg" role="group" aria-label="과세 구분">
+              <button type="button" id="taxFree" class="active">면세</button>
+              <button type="button" id="taxVat">과세</button>
+            </div>
+          </div>
+          <div class="field full">
+            <label>수수료 부가세 포함 여부</label>
+            <div class="seg" role="group" aria-label="수수료 부가세">
+              <button type="button" id="feeVatExcl" class="active">별도 (쿠팡 ×1.1)</button>
+              <button type="button" id="feeVatIncl">이미 포함</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn soft" id="btnNew">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>새로 입력
+          </button>
+          <button type="button" class="btn primary" id="btnSave">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg>목록에 저장
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-right">
+      <section class="card">
+        <div class="card-title-row">
+          <h2>엑셀 / CSV 일괄 점검</h2>
+          <span class="count-text">자동 분류</span>
+        </div>
+        <p class="bulk-hint">엑셀에서 복사해 그대로 붙여 넣으세요.<br>형식: <b>상품명, 공급가, 판매가, 배송비</b> (쉼표 또는 탭 구분)</p>
+        <textarea id="bulkInput" placeholder="예:&#10;캠핑 접이식 의자, 18500, 32900, 0&#10;스텐 보온 텀블러 500ml, 9800, 12500, 0"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn soft" id="btnFillSample">예시 채우기</button>
+          <button type="button" class="btn primary" id="btnBulkAdd">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>일괄 점검·저장
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title-row">
+          <h2>내 상품 적자 점검표</h2>
+          <span class="count-text" id="itemCount">3개</span>
+        </div>
+        <div class="summary-pills" id="summaryPills"></div>
+        <div class="chip-strip" role="group" aria-label="상품 필터">
+          <button type="button" class="chip active" data-filter="all">전체</button>
+          <button type="button" class="chip" data-filter="risk">적자·주의만</button>
+          <button type="button" class="chip" data-filter="safe">안전만</button>
+        </div>
+        <div class="item-list" id="itemList"></div>
+        <a class="btn soft full" href="#waitlist">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-bell"></use></svg>Pro 출시 알림 받기
+        </a>
+        <p class="privacy-note">입력한 상품·원가·광고비는 서버로 보내지 않고 이 브라우저(localStorage)에만 저장돼요. 공용 PC에서는 저장 내용이 남을 수 있어요.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title-row">
+          <h2>광고 손절 시뮬레이터</h2>
+          <span class="count-text" id="adStatusText">안전 구간</span>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="fAdSpent">누적 광고비 (원)</label>
+            <input id="fAdSpent" type="number" inputmode="numeric" min="0" step="100" value="8400">
+          </div>
+          <div class="field">
+            <label for="fAdCap">손절 상한선 (원)</label>
+            <input id="fAdCap" type="number" inputmode="numeric" min="0" step="1000" value="30000">
+          </div>
+        </div>
+        <div class="ad-bar-track">
+          <div class="ad-bar-fill" id="adBar"></div>
+        </div>
+        <div class="ad-meta">
+          <span id="adUsedPct">상한의 28.0% 사용</span>
+          <span id="adLeft">여유 21,600원</span>
+        </div>
+        <p class="ad-summary" id="adSummary">현재 상품 순익 기준 <b>1건</b> 팔리면 누적 광고비 본전이에요. 상한선 <b>30,000원</b>까지 주문 0건이면 끄는 걸 권장해요.</p>
+      </section>
+    </div>
+
+    <section class="hero-span card waitlist" id="waitlist" aria-labelledby="waitlistTitle">
+      <div class="waitlist-copy">
+        <h2 id="waitlistTitle">Pro, 나오면 가장 먼저 알려드릴게요</h2>
+        <p>공급가가 오르거나 광고비가 상한선을 넘은 순간 <b>자동으로 경보</b>를 보내 주는 Pro(자동 연동·알림) 버전을 준비하고 있어요. 이메일만 남겨 주시면 출시할 때 한 번만 연락드려요.</p>
+        <ul class="waitlist-perks">
+          <li>출시 알림만 보내요. 스팸·광고 메일 없음</li>
+          <li>선착순 50명께는 평생 월 4,900원 (정가 9,900원 예정)</li>
+          <li>언제든 수신 거부 가능</li>
+        </ul>
+      </div>
+      <form class="waitlist-form" id="waitlistForm" novalidate>
+        <div class="field">
+          <label for="wlEmail">출시 알림 받을 이메일 <span class="req">*</span></label>
+          <input id="wlEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required placeholder="name@example.com">
+        </div>
+        <div class="field">
+          <label for="wlMarket">주력 마켓 (선택)</label>
+          <select id="wlMarket" name="market">
+            <option value="" selected>잘 쓰시는 마켓을 골라 주세요</option>
+            <option value="쿠팡 윙">쿠팡 윙</option>
+            <option value="스마트스토어">스마트스토어</option>
+            <option value="11번가">11번가</option>
+            <option value="여러 곳/기타">여러 곳/기타</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wlFeature">한 줄로 바라는 기능 (선택)</label>
+          <input id="wlFeature" name="feature" type="text" maxlength="200" placeholder="예: 광고비 상한 넘으면 바로 알림 받고 싶어요">
+        </div>
+        <button type="submit" class="btn primary full" id="wlSubmit" style="margin-top:2px">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-bell"></use></svg>출시 알림 신청하기
+        </button>
+        <p class="wl-msg" id="wlMsg" role="status" aria-live="polite"></p>
+        <p class="wl-note">신청하면 이메일과 선택 항목만 Google Forms에 저장돼요. 출시 알림 외에는 쓰지 않아요.</p>
+        <p class="wl-alt">신청이 안 되나요? <a id="wlDirectLink" href="https://docs.google.com/forms/d/e/1FAIpQLSdWxXV3vn6RoOxS-GnUQO8IFMCUhUEdZCS1-iimyY3apR5RtA/viewform" target="_blank" rel="noopener noreferrer">Google Form에서 직접 신청하기</a></p>
+      </form>
+    </section>
+
+    <footer class="hero-span foot">
+      <p><b>개인정보 안내</b> — 상품·원가·광고비는 서버로 보내지 않고 이 브라우저(localStorage)에만 저장돼요. 출시 알림을 신청할 때 입력한 이메일과 선택 항목만 Google Forms에 저장돼요.</p>
+      <p>예시 상품과 금액은 모두 익명 샘플이에요. 수수료율·부가세 계산은 참고용이며 실제 정산 금액과 다를 수 있어요.</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status">저장했어요</div>
+
+<script>
+(function () {
+  const PREFIX = 'mg_item_';
+  const AD_KEY = 'mg_ad_settings';
+  const PRESETS = {
+    coupang_food: { label: '쿠팡 10.6%', fee: 10.6, feeVatExcl: true },
+    coupang_tool: { label: '쿠팡 10.8%', fee: 10.8, feeVatExcl: true },
+    smartstore:   { label: '스마트스토어', fee: 5.6, feeVatExcl: false },
+    elevenst:     { label: '11번가', fee: 12.0, feeVatExcl: false }
+  };
+  const DEFAULT_ITEMS = [
+    {
+      id: 'default_chair',
+      name: '캠핑 접이식 의자',
+      cost: 18500, price: 32900, ship: 0, fee: 10.6,
+      feeVatExcl: true, isTaxable: false, targetMargin: 15
+    },
+    {
+      id: 'default_tumbler',
+      name: '스텐 보온 텀블러 500ml',
+      cost: 9800, price: 12500, ship: 0, fee: 10.6,
+      feeVatExcl: true, isTaxable: false, targetMargin: 15
+    },
+    {
+      id: 'default_cleaner',
+      name: '무선 미니 청소기',
+      cost: 21000, price: 22900, ship: 0, fee: 10.6,
+      feeVatExcl: true, isTaxable: false, targetMargin: 15
+    }
+  ];
+
+  // 출시 알림 신청 → Google Form(formResponse)
+  const WL_ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSdWxXV3vn6RoOxS-GnUQO8IFMCUhUEdZCS1-iimyY3apR5RtA/formResponse';
+  const WL_ENTRY = {
+    email: 'entry.1958924882',
+    market: 'entry.1628483274',
+    feature: 'entry.1350196168'
+  };
+
+  const $ = id => document.getElementById(id);
+  let state = {
+    selectedId: 'default_chair',
+    isTaxable: false,
+    feeVatExcl: true,
+    filter: 'all'
+  };
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+  }
+
+  function hasStoredItems() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) return true;
+    }
+    return false;
+  }
+
+  function loadItems() {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.name) items.push(obj);
+        } catch (e) {}
+      }
+    }
+    if (items.length === 0) return DEFAULT_ITEMS.slice();
+    items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return items;
+  }
+
+  function calcMetrics(item) {
+    const cost = Math.max(0, Number(item.cost) || 0);
+    const price = Math.max(0, Number(item.price) || 0);
+    const ship = Math.max(0, Number(item.ship) || 0);
+    const rawFee = Math.max(0, Number(item.fee) || 0) / 100;
+    const effFee = item.feeVatExcl ? rawFee * 1.1 : rawFee;
+    const feeAmt = Math.round(price * effFee);
+    const vatAmt = item.isTaxable ? Math.max(0, Math.round((price - cost - ship) / 11)) : 0;
+    const profit = Math.round(price - cost - ship - feeAmt - vatAmt);
+    const margin = price > 0 ? (profit / price) * 100 : 0;
+    const target = Math.max(0, Math.min(80, Number(item.targetMargin) || 15)) / 100;
+
+    const denomZero = 1 - effFee - (item.isTaxable ? 1 / 11 : 0);
+    const fixedBase = cost + ship - (item.isTaxable ? (cost + ship) / 11 : 0);
+    const zeroPrice = denomZero > 0 ? Math.ceil(fixedBase / denomZero) : 0;
+    const denomTarget = denomZero - target;
+    const targetPrice = denomTarget > 0 ? Math.ceil(fixedBase / denomTarget) : 0;
+
+    const roas = profit > 0 && price > 0 ? Math.ceil((price / profit) * 100) : 0;
+    const status = profit < 0 ? 'bad' : (margin < (Number(item.targetMargin) || 15) ? 'warn' : 'safe');
+    return { cost, price, ship, effFee, feeAmt, vatAmt, profit, margin, zeroPrice, targetPrice, roas, status };
+  }
+
+  function fmt(n) { return Math.round(n).toLocaleString('ko-KR'); }
+
+  function readForm() {
+    return {
+      name: $('fName').value.trim() || '이름 없는 상품',
+      cost: Number($('fCost').value) || 0,
+      price: Number($('fPrice').value) || 0,
+      ship: Number($('fShip').value) || 0,
+      fee: Number($('fFee').value) || 0,
+      targetMargin: Number($('fTarget').value) || 15,
+      isTaxable: state.isTaxable,
+      feeVatExcl: state.feeVatExcl
+    };
+  }
+
+  function updateToggles() {
+    $('taxFree').classList.toggle('active', !state.isTaxable);
+    $('taxVat').classList.toggle('active', state.isTaxable);
+    $('feeVatExcl').classList.toggle('active', state.feeVatExcl);
+    $('feeVatIncl').classList.toggle('active', !state.feeVatExcl);
+    $('taxSummary').textContent = (state.isTaxable ? '과세(부가세 포함)' : '면세') + ' · ' + (state.feeVatExcl ? 'VAT 별도' : 'VAT 포함');
+  }
+
+  function renderMarketCompare(item) {
+    const compareDefs = [
+      { key: 'smartstore', name: '스마트스토어', fee: 5.6, feeVatExcl: false },
+      { key: 'coupang',    name: '쿠팡 윙',     fee: Number(item.fee) || 10.6, feeVatExcl: item.feeVatExcl },
+      { key: 'elevenst',   name: '11번가',      fee: 12.0, feeVatExcl: false }
+    ];
+    const results = compareDefs.map(d => {
+      const m = calcMetrics({ ...item, fee: d.fee, feeVatExcl: d.feeVatExcl });
+      return { ...d, ...m };
+    });
+    const maxProfit = Math.max(1000, ...results.map(r => Math.max(0, r.profit)));
+    const best = results.slice().sort((a, b) => b.profit - a.profit)[0];
+    $('mktBestLabel').textContent = best.profit > 0 ? (best.name + ' 가장 유리') : '전 마켓 적자 위험';
+
+    const box = $('mktCompare');
+    box.innerHTML = '';
+    results.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'mkt-row';
+      const w = r.profit <= 0 ? 4 : Math.min(100, Math.round((r.profit / maxProfit) * 100));
+      row.innerHTML = `
+        <span class="mkt-name">${r.name}</span>
+        <div class="mkt-bar-track"><div class="mkt-bar-fill ${r.status}" style="width:${w}%"></div></div>
+        <span class="mkt-val ${r.status}">${r.profit >= 0 ? '+' : ''}${fmt(r.profit)}원</span>
+      `;
+      box.appendChild(row);
+    });
+  }
+
+  function renderHeroAndAd() {
+    const item = readForm();
+    const m = calcMetrics(item);
+
+    $('heroName').textContent = item.name;
+    const pill = $('heroBadge');
+    pill.className = 'state-pill ' + m.status;
+    pill.textContent = m.status === 'safe' ? '안전' : (m.status === 'warn' ? '주의' : '적자!');
+
+    $('heroProfit').textContent = (m.profit >= 0 ? '+' : '') + fmt(m.profit);
+    $('heroMargin').textContent = (item.price > 0 ? m.margin.toFixed(1) : '0.0') + '%';
+    $('guardZero').textContent = fmt(m.zeroPrice) + '원';
+    $('guardTargetLabel').textContent = '목표 ' + item.targetMargin + '% 최저가';
+    $('guardTarget').textContent = fmt(m.targetPrice) + '원';
+    $('guardRoas').textContent = m.roas > 0 ? ('ROAS ' + fmt(m.roas) + '%') : '산출 불가';
+
+    const feePctText = (m.effFee * 100).toFixed(2).replace(/\.00$/, '') + '%';
+    let note = '실효 수수료 ' + feePctText + ' 반영 · 수수료 ' + fmt(m.feeAmt) + '원';
+    if (item.isTaxable) note += ' · 부가세(추정) ' + fmt(m.vatAmt) + '원';
+    $('heroNote').textContent = note;
+
+    renderMarketCompare(item);
+
+    const spent = Math.max(0, Number($('fAdSpent').value) || 0);
+    const cap = Math.max(1000, Number($('fAdCap').value) || 30000);
+    const pct = Math.min(100, (spent / cap) * 100);
+    const left = cap - spent;
+    const bar = $('adBar');
+    bar.style.width = pct.toFixed(1) + '%';
+    bar.className = 'ad-bar-fill' + (spent >= cap ? ' bad' : (pct >= 70 ? ' warn' : ''));
+    $('adUsedPct').textContent = '상한의 ' + ((spent / cap) * 100).toFixed(1) + '% 사용';
+    $('adLeft').textContent = left >= 0 ? ('여유 ' + fmt(left) + '원') : ('초과 ' + fmt(Math.abs(left)) + '원');
+    $('adStatusText').textContent = spent >= cap ? '손절 구간!' : (pct >= 70 ? '주의 구간' : '안전 구간');
+
+    const adSum = $('adSummary');
+    if (m.profit <= 0) {
+      adSum.innerHTML = '지금 판매가로는 <b>적자 상태</b>예요. 광고 켜기 전에 판매가부터 올려야 해요.';
+    } else {
+      const needOrders = Math.max(1, Math.ceil(spent / m.profit));
+      const needOrdersCap = Math.max(1, Math.ceil(cap / m.profit));
+      if (spent === 0) {
+        adSum.innerHTML = '상한선 <b>' + fmt(cap) + '원</b> 다 쓰기 전에 <b>' + needOrdersCap + '건</b> 이상 팔리면 남는 장사예요.';
+      } else {
+        adSum.innerHTML = '현재 상품 순익 기준 <b>' + needOrders + '건</b> 팔리면 누적 광고비 본전이에요. 상한선 <b>' + fmt(cap) + '원</b>까지 주문 0건이면 끄는 걸 권장해요.';
+      }
+    }
+  }
+
+  function renderList() {
+    const allItems = loadItems();
+    let badCnt = 0, warnCnt = 0, safeCnt = 0;
+    const enriched = allItems.map(item => {
+      const m = calcMetrics(item);
+      if (m.status === 'bad') badCnt++;
+      else if (m.status === 'warn') warnCnt++;
+      else safeCnt++;
+      return { item, m };
+    });
+
+    const filtered = enriched.filter(({ m }) => {
+      if (state.filter === 'risk') return m.status !== 'safe';
+      if (state.filter === 'safe') return m.status === 'safe';
+      return true;
+    });
+
+    $('itemCount').textContent = allItems.length + '개';
+    const pills = $('summaryPills');
+    pills.innerHTML =
+      `<span class="stat-pill bad">적자 ${badCnt}</span>` +
+      `<span class="stat-pill warn">주의 ${warnCnt}</span>` +
+      `<span class="stat-pill safe">안전 ${safeCnt}</span>`;
+
+    const list = $('itemList');
+    list.innerHTML = '';
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="empty">해당 조건의 상품이 없어요.</div>';
+      return;
+    }
+
+    filtered.forEach(({ item, m }) => {
+      const row = document.createElement('div');
+      row.className = 'item-row' + (state.selectedId === item.id ? ' selected' : '');
+      row.innerHTML = `
+        <div class="item-main">
+          <div class="item-name-line">
+            <span class="dot ${m.status}"></span>
+            <span class="item-name"></span>
+          </div>
+          <div class="item-meta">원가 ${fmt(item.cost)} · 판매 ${fmt(item.price)} · 방어선 ${fmt(m.zeroPrice)}</div>
+        </div>
+        <div class="item-right">
+          <div class="item-profit ${m.status}">${m.profit >= 0 ? '+' : ''}${fmt(m.profit)}원</div>
+          <div class="item-pct">${m.margin.toFixed(1)}%</div>
+        </div>
+        <button type="button" class="icon-btn" aria-label="삭제"><svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg></button>
+      `;
+      row.querySelector('.item-name').textContent = item.name;
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('.icon-btn')) return;
+        state.selectedId = item.id;
+        $('fName').value = item.name;
+        $('fCost').value = item.cost;
+        $('fPrice').value = item.price;
+        $('fShip').value = item.ship || 0;
+        $('fFee').value = item.fee;
+        $('fTarget').value = item.targetMargin || 15;
+        state.isTaxable = !!item.isTaxable;
+        state.feeVatExcl = item.feeVatExcl !== false;
+        updateToggles();
+        renderHeroAndAd();
+        renderList();
+      });
+      row.querySelector('.icon-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (item.id.startsWith('default_') && !localStorage.getItem(PREFIX + item.id)) {
+          DEFAULT_ITEMS.forEach(d => {
+            if (d.id !== item.id) {
+              localStorage.setItem(PREFIX + d.id, JSON.stringify({ ...d, updatedAt: Date.now() }));
+            }
+          });
+        } else {
+          localStorage.removeItem(PREFIX + item.id);
+        }
+        if (state.selectedId === item.id) state.selectedId = null;
+        renderList();
+        showToast('삭제했어요');
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function seedDefaultsIfNeeded() {
+    if (!hasStoredItems()) {
+      DEFAULT_ITEMS.forEach((d, idx) => {
+        localStorage.setItem(PREFIX + d.id, JSON.stringify({ ...d, updatedAt: Date.now() - (idx + 1) * 10 }));
+      });
+    }
+  }
+
+  function persistAdSettings() {
+    try {
+      localStorage.setItem(AD_KEY, JSON.stringify({
+        spent: Number($('fAdSpent').value) || 0,
+        cap: Number($('fAdCap').value) || 30000
+      }));
+    } catch (e) {}
+  }
+
+  function loadAdSettings() {
+    try {
+      const raw = localStorage.getItem(AD_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (typeof s.spent === 'number') $('fAdSpent').value = s.spent;
+        if (typeof s.cap === 'number') $('fAdCap').value = s.cap;
+      }
+    } catch (e) {}
+  }
+
+  function parseNumber(str) {
+    const cleaned = String(str || '').replace(/[^\d.-]/g, '');
+    return cleaned === '' ? NaN : Number(cleaned);
+  }
+
+  ['fName', 'fCost', 'fPrice', 'fShip', 'fFee', 'fTarget'].forEach(id => {
+    $(id).addEventListener('input', renderHeroAndAd);
+  });
+  ['fAdSpent', 'fAdCap'].forEach(id => {
+    $(id).addEventListener('input', () => {
+      persistAdSettings();
+      renderHeroAndAd();
+    });
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      $('fFee').value = p.fee;
+      state.feeVatExcl = p.feeVatExcl;
+      updateToggles();
+      renderHeroAndAd();
+    });
+  });
+
+  document.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.filter = btn.dataset.filter;
+      renderList();
+    });
+  });
+
+  $('taxFree').addEventListener('click', () => { state.isTaxable = false; updateToggles(); renderHeroAndAd(); });
+  $('taxVat').addEventListener('click', () => { state.isTaxable = true; updateToggles(); renderHeroAndAd(); });
+  $('feeVatExcl').addEventListener('click', () => { state.feeVatExcl = true; updateToggles(); renderHeroAndAd(); });
+  $('feeVatIncl').addEventListener('click', () => { state.feeVatExcl = false; updateToggles(); renderHeroAndAd(); });
+
+  $('btnNew').addEventListener('click', () => {
+    state.selectedId = null;
+    $('fName').value = '';
+    $('fCost').value = '';
+    $('fPrice').value = '';
+    $('fShip').value = '0';
+    $('fName').focus();
+    renderHeroAndAd();
+    renderList();
+  });
+
+  $('btnSave').addEventListener('click', () => {
+    const data = readForm();
+    const id = state.selectedId || ('u_' + Date.now());
+    seedDefaultsIfNeeded();
+    localStorage.setItem(PREFIX + id, JSON.stringify({ ...data, id, updatedAt: Date.now() }));
+    state.selectedId = id;
+    renderList();
+    showToast('목록에 저장했어요');
+  });
+
+  $('btnFillSample').addEventListener('click', () => {
+    $('bulkInput').value = [
+      '캠핑 접이식 의자, 18500, 32900, 0',
+      '스텐 보온 텀블러 500ml, 9800, 12500, 0',
+      '무선 미니 청소기, 21000, 22900, 0'
+    ].join('\n');
+    showToast('예시 3줄을 넣었어요');
+  });
+
+  $('btnBulkAdd').addEventListener('click', () => {
+    const raw = $('bulkInput').value.trim();
+    if (!raw) { showToast('먼저 내용을 붙여 넣어 주세요'); return; }
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const fee = Number($('fFee').value) || 10.6;
+    const targetMargin = Number($('fTarget').value) || 15;
+    let added = 0;
+    const now = Date.now();
+    seedDefaultsIfNeeded();
+
+    lines.forEach((line, idx) => {
+      const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+      if (cols.length < 3) return;
+      const name = (cols[0] || '').trim();
+      const cost = parseNumber(cols[1]);
+      const price = parseNumber(cols[2]);
+      const ship = cols[3] !== undefined ? parseNumber(cols[3]) : 0;
+      if (!name || isNaN(cost) || isNaN(price) || price <= 0) return;
+      const id = 'b_' + now + '_' + idx;
+      localStorage.setItem(PREFIX + id, JSON.stringify({
+        id, name, cost, price, ship: isNaN(ship) ? 0 : ship,
+        fee, feeVatExcl: state.feeVatExcl, isTaxable: state.isTaxable,
+        targetMargin, updatedAt: now + idx
+      }));
+      added++;
+    });
+
+    if (added === 0) {
+      showToast('인식된 줄이 없어요 (형식 확인)');
+      return;
+    }
+    $('bulkInput').value = '';
+    state.filter = 'risk';
+    document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === 'risk'));
+    renderList();
+    showToast(added + '개 점검·저장했어요');
+  });
+
+  // ---- 출시 알림 신청 폼 (Google Forms formResponse) ----
+  const wlForm = $('waitlistForm');
+  const wlMsg = $('wlMsg');
+  const wlSubmit = $('wlSubmit');
+  let wlBusy = false;
+
+  function wlShow(kind, text) {
+    wlMsg.className = 'wl-msg show ' + kind;
+    wlMsg.textContent = text;
+  }
+
+  wlForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (wlBusy) return;
+    const email = $('wlEmail').value.trim();
+    const market = $('wlMarket').value;
+    const feature = $('wlFeature').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      wlShow('err', '이메일 주소를 다시 확인해 주세요. (예: name@example.com)');
+      $('wlEmail').focus();
+      return;
+    }
+
+    const body = new URLSearchParams();
+    body.append(WL_ENTRY.email, email);
+    if (market) body.append(WL_ENTRY.market, market);
+    if (feature) body.append(WL_ENTRY.feature, feature);
+
+    wlBusy = true;
+    wlSubmit.disabled = true;
+    wlSubmit.textContent = '보내는 중…';
+    wlMsg.className = 'wl-msg';
+    try {
+      await fetch(WL_ACTION, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString(),
+        keepalive: true
+      });
+      wlForm.reset();
+      wlShow('ok', '신청을 보냈어요! Pro가 준비되면 ' + email + ' 로 한 번만 연락드릴게요.');
+    } catch (err) {
+      wlShow('err', '전송에 실패했어요. 인터넷 연결을 확인하시거나 아래 "Google Form에서 직접 신청하기" 링크를 눌러 주세요.');
+    } finally {
+      wlBusy = false;
+      wlSubmit.disabled = false;
+      wlSubmit.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-bell"></use></svg>출시 알림 신청하기';
+    }
+  });
+
+  loadAdSettings();
+  updateToggles();
+  renderHeroAndAd();
+  renderList();
+})();
+</script>
+</body>
+</html>
